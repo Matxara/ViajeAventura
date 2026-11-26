@@ -11,6 +11,7 @@ DEFAULT_ENGINE = "sqlite"
 DEFAULT_DB_PATH = "viajes_aventura.db"
 SUPPORTED_ENGINES = ("sqlite", "mysql")
 DATABASE_ERRORS = (sqlite3.Error, pymysql.MySQLError)
+INTEGRITY_ERRORS = (sqlite3.IntegrityError, pymysql.IntegrityError)
 
 
 def get_engine():
