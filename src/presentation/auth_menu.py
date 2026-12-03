@@ -4,7 +4,6 @@ from domain.errors import AppError, ValidationError
 
 
 class AuthMenu:
-    """Console screens for registration and login. Passwords are read without echo."""
 
     def __init__(self, service, input_fn=input, secret_fn=getpass.getpass, print_fn=print):
         self.service = service
@@ -19,7 +18,6 @@ class AuthMenu:
         return password
 
     def register(self):
-        """Customer self-registration."""
         try:
             name = self.ask("Nombre completo: ")
             email = self.ask("Correo: ")
@@ -31,7 +29,6 @@ class AuthMenu:
         return user
 
     def login(self):
-        """Returns the logged user, or None when the login fails."""
         email = self.ask("Correo: ")
         password = self.ask_secret("Contraseña: ")
         try:
@@ -43,7 +40,6 @@ class AuthMenu:
         return user
 
     def create_administrator(self):
-        """Used only from the command line: python src/main.py --create-admin"""
         try:
             name = self.ask("Nombre completo del administrador: ")
             email = self.ask("Correo del administrador: ")

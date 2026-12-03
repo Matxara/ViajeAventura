@@ -20,7 +20,6 @@ def _to_date(value):
 
 
 class ProgressRepository(BaseRepository):
-    """Loads a passenger together with the stages of the trip and saves the progress registered on them."""
 
     def find_passenger(self, passenger_id):
         found = self._load("WHERE p.id = {ph}", (passenger_id,))
@@ -30,8 +29,7 @@ class ProgressRepository(BaseRepository):
         return self._load("WHERE p.booking_id = {ph}", (booking_id,))
 
     def find_passengers(self, package_id=None, date_from=None, date_to=None):
-        """Passengers of confirmed bookings. The period is compared with the dates of the trip:
-        a trip matches when it overlaps [date_from, date_to]; either end may be left open."""
+
         conditions, params = [f"b.status = '{Booking.CONFIRMED}'"], []
         if package_id is not None:
             conditions.append("dep.package_id = {ph}")
@@ -75,7 +73,6 @@ class ProgressRepository(BaseRepository):
         return self._safe(work)
 
     def save(self, passenger, record):
-        """Inserts the progress of a stage or updates the one already registered."""
         def work(cursor, ph):
             cursor.execute(
                 f"SELECT id FROM stage_progress WHERE passenger_id = {ph} AND destination_id = {ph}",

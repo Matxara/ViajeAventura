@@ -24,14 +24,12 @@ def _column_exists(cursor, table, column):
 
 
 def _upgrade_old_tables(cursor):
-    """The first version created packages without description: add it if the table is old."""
     if not _column_exists(cursor, "packages", "description"):
         cursor.execute("ALTER TABLE packages ADD COLUMN description "
                        + ("TEXT" if get_engine() == "sqlite" else "VARCHAR(500)"))
 
 
 def initialize_schema():
-    """Create the tables if they do not exist yet. Safe to run on every start."""
     statements = _read_statements(get_schema_path())
     connection = get_connection()
     try:

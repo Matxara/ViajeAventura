@@ -13,7 +13,6 @@ MENU = """
 """
 
 class DestinationMenu:
-    """Console interface. It only reads input and shows results; the rules live in the service."""
 
     def __init__(self, service: DestinationService, input_fn=input, print_fn=print):
         self.service = service

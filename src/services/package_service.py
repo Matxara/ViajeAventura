@@ -4,7 +4,6 @@ from services.permissions import require_admin, require_login
 
 
 class PackageService:
-    """Use cases of packages and departures. Managing them is for the administrator; any logged user may see the offer."""
 
     def __init__(self, package_repository, destination_repository):
         self.packages = package_repository
@@ -15,7 +14,6 @@ class PackageService:
         return self.destinations.find_all(include_retired=False)
 
     def create_package(self, user, name, description, stops):
-        """stops: list of (destination_id, nights) already in visiting order."""
         require_admin(user)
         package = Package(name, description)
         if not stops:
@@ -31,7 +29,6 @@ class PackageService:
         return self.packages.insert(package)
 
     def schedule_departure(self, user, package_id, start_date, end_date, price_per_person, total_seats):
-        """price_per_person=None uses the package cost (sum of its destinations)."""
         require_admin(user)
         package = self.get_package(user, package_id)
         if price_per_person is None:

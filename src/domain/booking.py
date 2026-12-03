@@ -37,13 +37,12 @@ class Passenger:
         self.booking_id = None
         self.package_id = None
         self.booking_status = None
-        # read-only data filled when the passenger is loaded for tracking or reports
         self.package_name = None
         self.start_date = None
         self.end_date = None
         self.customer_name = None
         self.stops = []
-        self.progress = {}  # destination_id -> StageProgress
+        self.progress = {}
 
     def stage_status(self, stop):
         record = self.progress.get(stop.destination.id)
@@ -105,7 +104,6 @@ class Booking:
         for passenger in passengers or []:
             self.add_passenger(passenger)
         self.total_cost = self.calculate_total()
-        # read-only data filled when the booking is loaded for a listing
         self.package_name = None
         self.start_date = None
         self.end_date = None

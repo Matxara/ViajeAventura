@@ -4,8 +4,7 @@ from services.permissions import require_admin
 
 
 class DestinationService:
-    """Rules of the destinations use cases. Only the administrator may use them.
-    It does not know SQL or the console."""
+
 
     RETIRED = "retired"
     DELETED = "deleted"
@@ -25,7 +24,6 @@ class DestinationService:
         return destination
 
     def update(self, user, destination_id, name=None, country=None, description=None, base_cost=None):
-        """A value of None keeps the current one."""
         destination = self.get(user, destination_id)
         destination.update(
             destination.name if name is None else name,
@@ -35,8 +33,6 @@ class DestinationService:
         return self.repository.update(destination)
 
     def retire_or_delete(self, user, destination_id):
-        """Policy: a destination used by packages is retired (history is kept);
-        one that no package uses is deleted."""
         destination = self.get(user, destination_id)
         if self.repository.has_packages(destination_id):
             destination.retire()

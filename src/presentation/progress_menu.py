@@ -24,7 +24,6 @@ class ProgressMenu:
             self.show(line)
 
     def show_booking_progress(self, user):
-        """For the customer (own trips) and for the administrator (any trip)."""
         try:
             booking, passengers = self.service.get_booking_progress(user, parse_id(self.ask("Número de la reserva: ")))
         except AppError as error:
@@ -36,7 +35,6 @@ class ProgressMenu:
             self._show_passenger(passenger)
 
     def record_progress(self, user):
-        """Administrator: register the status of one stage for one passenger or for all of them."""
         try:
             booking, passengers = self.service.get_booking_progress(
                 user, parse_id(self.ask("Número de la reserva: ")), for_registration=True)

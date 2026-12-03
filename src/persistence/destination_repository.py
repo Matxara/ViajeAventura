@@ -14,7 +14,6 @@ def _to_destination(row):
 
 
 class DestinationRepository(BaseRepository):
-    """All SQL for destinations lives here."""
 
     def insert(self, destination):
         def work(cursor, ph):

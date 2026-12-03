@@ -1,8 +1,3 @@
--- Viajes Aventura - schema for SQLite
--- Running this script several times is safe (IF NOT EXISTS).
-
--- Users: one table, the role decides the permissions (ADMIN or CUSTOMER).
--- password_hash stores 'pbkdf2_sha256$iterations$salt$hash', never the password.
 CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     full_name     TEXT NOT NULL,
@@ -29,7 +24,6 @@ CREATE TABLE IF NOT EXISTS packages (
     description TEXT
 );
 
--- Route of a package: its destinations in visiting order.
 CREATE TABLE IF NOT EXISTS package_destinations (
     package_id     INTEGER NOT NULL,
     destination_id INTEGER NOT NULL,
@@ -41,7 +35,6 @@ CREATE TABLE IF NOT EXISTS package_destinations (
     FOREIGN KEY (destination_id) REFERENCES destinations (id) ON DELETE RESTRICT
 );
 
--- A scheduled trip of a package: its own dates, price and seats.
 CREATE TABLE IF NOT EXISTS departures (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     package_id       INTEGER NOT NULL,
@@ -54,7 +47,6 @@ CREATE TABLE IF NOT EXISTS departures (
     FOREIGN KEY (package_id) REFERENCES packages (id) ON DELETE RESTRICT
 );
 
--- Bookings: price_per_person and total_cost are a copy of the conditions contracted on the booking date.
 CREATE TABLE IF NOT EXISTS bookings (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     customer_id      INTEGER NOT NULL,
@@ -68,7 +60,6 @@ CREATE TABLE IF NOT EXISTS bookings (
     FOREIGN KEY (departure_id) REFERENCES departures (id) ON DELETE RESTRICT
 );
 
--- People who travel in a booking.
 CREATE TABLE IF NOT EXISTS passengers (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     booking_id  INTEGER NOT NULL,
@@ -78,9 +69,6 @@ CREATE TABLE IF NOT EXISTS passengers (
     FOREIGN KEY (booking_id) REFERENCES bookings (id) ON DELETE RESTRICT
 );
 
--- Progress of each passenger on each stage (stop) of the route. One row per passenger and stage:
--- it keeps the last status with its date and the administrator who registered it.
--- A stage without a row is "PENDING".
 CREATE TABLE IF NOT EXISTS stage_progress (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     passenger_id   INTEGER NOT NULL,

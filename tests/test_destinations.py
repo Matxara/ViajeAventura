@@ -136,7 +136,7 @@ class DestinationCrudTest(DatabaseTestCase):
 
     def test_data_survives_restart(self):
         self.service.create(self.admin, "Santiago", "Chile", "", 120000)
-        initialize_schema()  # a restart runs the schema again: it must not erase anything
+        initialize_schema() 
         new_service = DestinationService(DestinationRepository())
         self.assertEqual([d.name for d in new_service.list_destinations(self.admin)], ["Santiago"])
 
@@ -186,11 +186,11 @@ class MenuTest(DatabaseTestCase):
 
     def test_full_flow(self):
         text = self.run_menu([
-            "1", "Santiago", "Chile", "Capital", "120.000",   # create
-            "2",                                              # list
-            "4", "1", "", "", "", "150000",                   # update cost
-            "2",                                              # list again
-            "5", "1", "s",                                    # delete (no packages)
+            "1", "Santiago", "Chile", "Capital", "120.000",
+            "2",
+            "4", "1", "", "", "", "150000",
+            "2",
+            "5", "1", "s",
             "2", "0"])
         self.assertIn("Destino registrado con el identificador 1.", text)
         self.assertIn("$120.000", text)

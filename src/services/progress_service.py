@@ -5,7 +5,6 @@ from services.permissions import require_admin
 
 
 class ProgressService:
-    """Trip tracking. Only the administrator registers progress; a customer sees only their own trips."""
 
     def __init__(self, progress_repository, booking_service, now=datetime.now):
         self.progress = progress_repository
@@ -23,8 +22,7 @@ class ProgressService:
         return passenger
 
     def get_booking_progress(self, user, booking_id, for_registration=False):
-        """Returns (booking, passengers with their stages). The booking service checks who owns the booking.
-        With for_registration=True only the administrator may continue."""
+
         if for_registration:
             require_admin(user)
         booking = self.booking_service.get_booking(user, booking_id)

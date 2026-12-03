@@ -47,7 +47,6 @@ class Destination:
         self.retired_at = retired_at
 
     def update(self, name, country, description, base_cost):
-        # everything is validated before changing anything, so a failed update leaves the object intact
         new_values = Destination(name, country, description, base_cost)
         self.name = new_values.name
         self.country = new_values.country

@@ -140,7 +140,7 @@ class ReportMenuTest(ReportBase):
                                                END.strftime("%d-%m-%Y"), "2"])
         self.assertIn("Pasajeros encontrados: 1", text)
         self.assertIn("Luis Soto", text)
-        self.assertNotIn("11111111-1", text)  # Ana's document: she is the customer, not a passenger in this result
+        self.assertNotIn("11111111-1", text)
         self.assertNotIn("Pedro Soto", text)
 
     def test_no_results_message(self):

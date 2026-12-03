@@ -11,10 +11,8 @@ def _to_date(value):
 
 
 class PackageRepository(BaseRepository):
-    """SQL for packages, their route (package_destinations) and their departures."""
 
     def insert(self, package):
-        """Saves the package and its route in a single transaction."""
         def work(cursor, ph):
             cursor.execute(f"INSERT INTO packages (name, description) VALUES ({ph}, {ph})",
                            (package.name, package.description))

@@ -7,7 +7,6 @@ _THOUSANDS = re.compile(r"^\d{1,3}(\.\d{3})+(,\d+)?$")
 
 
 def parse_cost(text):
-    """Accepts 150000, 150.000, 150000,50 or 150000.50 and returns a float."""
     cleaned = text.strip().replace("$", "").replace(" ", "")
     if not cleaned:
         raise ValidationError("El costo por persona es obligatorio.")
@@ -38,7 +37,6 @@ DATE_FORMATS = ("%d-%m-%Y", "%d/%m/%Y", "%Y-%m-%d")
 
 
 def parse_date(text, label="La fecha"):
-    """Accepts dd-mm-aaaa, dd/mm/aaaa or aaaa-mm-dd."""
     text = text.strip()
     for date_format in DATE_FORMATS:
         try:

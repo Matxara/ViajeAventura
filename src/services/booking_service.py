@@ -6,7 +6,6 @@ from services.permissions import require_admin, require_customer, require_login
 
 
 class BookingService:
-    """Booking use cases. Customers book and see only THEIR bookings; the administrator sees all of them."""
 
     def __init__(self, booking_repository, package_repository, today=date.today):
         self.bookings = booking_repository
@@ -14,7 +13,6 @@ class BookingService:
         self.today = today
 
     def book(self, user, departure_id, passengers):
-        """passengers: list of (full_name, document_id). Seats are checked for the chosen departure."""
         require_customer(user)
         departure = self.packages.find_departure(departure_id)
         if departure is None:
@@ -31,14 +29,13 @@ class BookingService:
             raise BusinessRuleError(
                 f"No hay cupos suficientes: la reserva es para {booking.passenger_count} personas "
                 f"y solo quedan {departure.available_seats()} cupos en esa salida.")
-        self.bookings.insert(booking)  # the database re-checks the seats atomically
+        self.bookings.insert(booking)
         booking.package_name = departure.package_name
         booking.start_date, booking.end_date = departure.start_date, departure.end_date
         booking.seats_left = departure.available_seats() - booking.passenger_count
         return booking
 
     def list_my_bookings(self, user):
-        """The customer id comes from the authenticated user, never from a parameter."""
         require_customer(user)
         return self.bookings.find_by_customer(user.id)
 
@@ -49,7 +46,6 @@ class BookingService:
     def get_booking(self, user, booking_id):
         require_login(user)
         booking = self.bookings.find_by_id(booking_id)
-        # a customer asking for someone else's booking gets the same answer as for a missing one
         if booking is None or (not user.can_manage_catalog() and booking.customer_id != user.id):
             raise NotFoundError("No existe una reserva tuya con ese identificador.")
         return booking

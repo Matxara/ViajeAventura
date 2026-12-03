@@ -66,9 +66,9 @@ class PackageDomainTest(DatabaseTestCase):
     def test_departure_rules(self):
         ok = Departure(date(2027, 1, 5), date(2027, 1, 12), 250000, 10)
         self.assertEqual(ok.available_seats(), 10)
-        with self.assertRaises(ValidationError):  # end before start
+        with self.assertRaises(ValidationError):
             Departure(date(2027, 1, 12), date(2027, 1, 5), 250000, 10)
-        Departure(date(2027, 1, 5), date(2027, 1, 5), 250000, 10)  # same day is allowed
+        Departure(date(2027, 1, 5), date(2027, 1, 5), 250000, 10)
         for seats in (0, -3, 1.5, "10"):
             with self.subTest(seats=seats), self.assertRaises(ValidationError):
                 Departure(date(2027, 1, 5), date(2027, 1, 12), 250000, seats)
@@ -172,7 +172,7 @@ class PackageServiceTest(DatabaseTestCase):
         self.svc.schedule_departure(self.admin, pkg.id, date(2027, 1, 5), date(2027, 1, 12), None, 10)
         with self.assertRaises(ValidationError):
             self.svc.schedule_departure(self.admin, pkg.id, date(2027, 1, 5), date(2027, 1, 20), None, 10)
-        with self.assertRaises(DuplicateError):  # bypassing the service, the database still refuses
+        with self.assertRaises(DuplicateError): 
             self.packages.insert_departure(Departure(date(2027, 1, 5), date(2027, 1, 20), 1000, 5, package_id=pkg.id))
 
     def test_departure_for_unknown_package(self):
@@ -230,8 +230,8 @@ class PackageMenuTest(DatabaseTestCase):
 
     def test_full_admin_flow(self):
         text = self.run_admin([
-            "1", "Cono Sur", "Ruta andina", "1,2", "3", "",        # create package
-            "2", "1", "05-01-2027", "12-01-2027", "", "10",        # schedule departure (default price)
+            "1", "Cono Sur", "Ruta andina", "1,2", "3", "",
+            "2", "1", "05-01-2027", "12-01-2027", "", "10",
             "3", "0"])
         self.assertIn("Paquete creado con el identificador 1. Costo por persona: $250.000.", text)
         self.assertIn("Salida 1 programada del 05-01-2027 al 12-01-2027 con 10 cupos a $250.000 por persona.", text)
@@ -240,9 +240,9 @@ class PackageMenuTest(DatabaseTestCase):
 
     def test_menu_continues_after_invalid_input(self):
         text = self.run_admin([
-            "1", "Cono Sur", "", "1", "",                          # only one destination -> error
-            "1", "Cono Sur", "", "1,2", "x",                       # invalid nights -> error
-            "2",                                                   # no packages yet -> error
+            "1", "Cono Sur", "", "1", "",
+            "1", "Cono Sur", "", "1,2", "x",
+            "2",
             "9", "0"])
         self.assertIn("al menos 2 destinos", text)
         self.assertIn("Las noches debe ser un número entero positivo.", text)
@@ -253,9 +253,9 @@ class PackageMenuTest(DatabaseTestCase):
     def test_invalid_dates_and_seats_show_messages(self):
         self.svc.create_package(self.admin, "Cono Sur", "", [(1, None), (2, None)])
         text = self.run_admin([
-            "2", "1", "31-02-2027", "12-01-2027",                   # impossible date
-            "2", "1", "12-01-2027", "05-01-2027", "", "10",         # end before start
-            "2", "1", "05-01-2027", "12-01-2027", "", "0",          # zero seats
+            "2", "1", "31-02-2027", "12-01-2027",
+            "2", "1", "12-01-2027", "05-01-2027", "", "10",
+            "2", "1", "05-01-2027", "12-01-2027", "", "0",
             "0"])
         self.assertIn("La fecha de inicio no es válida.", text)
         self.assertIn("anterior a la fecha de inicio", text)

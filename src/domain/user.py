@@ -31,7 +31,6 @@ def clean_email(value):
 
 
 class User:
-    """Base class for people who log in. Subclasses decide what they may do."""
 
     role = None
 

@@ -31,7 +31,6 @@ CUSTOMER_MENU = """
 
 
 class AppMenu:
-    """Chooses what each role sees. The services check the permissions again on every action."""
 
     def __init__(self, auth_menu, destination_menu, package_menu, booking_menu, progress_menu, report_menu, input_fn=input, print_fn=print):
         self.auth_menu = auth_menu

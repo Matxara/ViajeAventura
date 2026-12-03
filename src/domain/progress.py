@@ -32,7 +32,7 @@ class StageProgress:
 
 def check_stage_order(statuses):
     """The route must read: completed stages, then at most one stage in progress, then pending stages."""
-    phase = 0  # 0 = completed, 1 = in progress seen, 2 = pending seen
+    phase = 0
     for status in statuses:
         if status == StageStatus.COMPLETED:
             if phase != 0:

@@ -4,7 +4,6 @@ from domain.user import Administrator, Customer, clean_email
 
 
 class AuthService:
-    """Registration and login. Passwords are hashed; login errors never say which part was wrong."""
 
     GENERIC_LOGIN_ERROR = "Correo o contraseña incorrectos."
 
@@ -21,7 +20,6 @@ class AuthService:
         return self._register(Customer, full_name, email, password)
 
     def register_administrator(self, full_name, email, password):
-        """Not offered in the menus: administrators are created from the command line (--create-admin)."""
         return self._register(Administrator, full_name, email, password)
 
     def has_administrator(self):

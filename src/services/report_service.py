@@ -4,8 +4,6 @@ from services.permissions import require_admin
 
 
 class ReportService:
-    """Queries for the agency: which passengers travel in a package, in a period, in which trip status.
-    Only the administrator may use them."""
 
     def __init__(self, progress_repository, package_repository):
         self.progress = progress_repository
@@ -16,7 +14,6 @@ class ReportService:
         return self.packages.find_all()
 
     def search_passengers(self, user, package_id=None, date_from=None, date_to=None, trip_status=None):
-        """Returns the passengers that match ALL the filters given (a filter left as None is not applied)."""
         require_admin(user)
         if date_from is not None and date_to is not None and date_from > date_to:
             raise ValidationError("La fecha «desde» no puede ser posterior a la fecha «hasta».")

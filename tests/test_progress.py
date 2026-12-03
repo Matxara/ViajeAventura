@@ -46,7 +46,7 @@ class PassengerProgressDomainTest(BookingBase):
         self.rec(1, S.IN_PROGRESS)
         self.assertEqual((self.p.get_trip_status(), self.p.current_stop().destination.id), (T.TRAVELING, 1))
         self.rec(1, S.COMPLETED)
-        self.assertEqual(self.p.get_trip_status(), T.TRAVELING)  # one done, none in progress yet
+        self.assertEqual(self.p.get_trip_status(), T.TRAVELING)
         self.rec(2, S.IN_PROGRESS)
         self.rec(2, S.COMPLETED)
         self.rec(3, S.IN_PROGRESS)
@@ -61,7 +61,7 @@ class PassengerProgressDomainTest(BookingBase):
         self.rec(1, S.COMPLETED)
         with self.assertRaises(ValidationError):
             self.rec(3, S.COMPLETED)
-        self.assertEqual(len(self.p.completed_stops()), 1)  # failed attempts changed nothing
+        self.assertEqual(len(self.p.completed_stops()), 1)
 
     def test_only_one_stage_in_progress(self):
         self.rec(1, S.IN_PROGRESS)
@@ -73,7 +73,7 @@ class PassengerProgressDomainTest(BookingBase):
         self.rec(2, S.IN_PROGRESS)
         with self.assertRaises(ValidationError):
             self.rec(1, S.PENDING)
-        self.rec(2, S.PENDING)  # the last advanced stage can be corrected
+        self.rec(2, S.PENDING)
         self.rec(1, S.PENDING)
         self.assertEqual(self.p.get_trip_status(), T.PENDING)
 
@@ -95,7 +95,6 @@ class ProgressServiceTest(BookingBase):
         super().setUp()
         self.progress = ProgressRepository()
         self.tracking = ProgressService(self.progress, self.svc, now=lambda: NOW)
-        # the administrator must exist in the database to be registered as responsible
         from services.auth_service import AuthService
         from persistence.user_repository import UserRepository
         self.real_admin = AuthService(UserRepository()).register_administrator("Admin Viajes", "admin@viajes.cl", "clave1234")
@@ -193,7 +192,6 @@ class ProgressMenuTest(ProgressServiceTest):
 
     def test_admin_registers_for_all_and_failures_are_reported_per_passenger(self):
         self.tracking.record_progress(self.real_admin, self.ana_p.id, self.santiago, S.COMPLETED)
-        # stage 2 "in progress" works for Ana but not for Luis (stage 1 still pending)
         text = self.run_menu(self.real_admin, "record_progress", [str(self.booking.id), "t", "2", "2"])
         self.assertIn("Avance registrado para Ana Pérez", text)
         self.assertIn("No se pudo registrar el avance de Luis Soto", text)
@@ -212,7 +210,7 @@ class ProgressMenuTest(ProgressServiceTest):
     def test_customer_cannot_use_the_registering_menu(self):
         text = self.run_menu(self.ana, "record_progress", [str(self.booking.id)])
         self.assertIn("Acceso denegado", text)
-        self.assertNotIn("Pasajero 1", text)  # the customer never even reaches the registering screens
+        self.assertNotIn("Pasajero 1", text)
         self.assertEqual(self.progress.find_passenger(self.ana_p.id).progress, {})
 
     def test_customer_cannot_see_someone_elses_trip(self):

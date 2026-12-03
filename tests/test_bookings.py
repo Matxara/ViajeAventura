@@ -85,7 +85,7 @@ class BookingServiceTest(BookingBase):
         with self.assertRaises(BusinessRuleError) as ctx:
             self.book(self.pedro, "33333333-3", "44444444-4")
         self.assertIn("solo quedan 1 cupos", str(ctx.exception))
-        self.assertEqual(self.seats_left(), 1)  # the rejected request left nothing behind
+        self.assertEqual(self.seats_left(), 1)
         self.assertEqual(self.svc.list_my_bookings(self.pedro), [])
         self.assertEqual(self.book(self.pedro, "33333333-3").seats_left, 0)
         self.assertEqual(self.seats_left(), 0)

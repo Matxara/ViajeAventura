@@ -3,8 +3,6 @@ from persistence.connection import DATABASE_ERRORS, INTEGRITY_ERRORS, get_connec
 
 
 class BaseRepository:
-    """Opens one connection per operation, commits writes, and turns database errors
-    into messages in Spanish. Every query is written with parameters, never by concatenating user text."""
 
     def _run(self, work, write=False):
         try:

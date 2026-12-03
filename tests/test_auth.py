@@ -159,7 +159,6 @@ class LoginMenuTest(DatabaseTestCase):
         shown = []
         auth_menu, _ = self.build(["ana@correo.cl"], ["clave1234"])
         package_menu, booking_menu, destination_menu = mock.MagicMock(), mock.MagicMock(), mock.MagicMock()
-        # start menu: 1 login | customer menu: 1 offer, 2 book, 9 (invalid), 0 logout | start menu: 0 exit
         answers = iter(["1", "1", "2", "9", "0", "0"])
         app = AppMenu(auth_menu, destination_menu, package_menu, booking_menu, mock.MagicMock(), mock.MagicMock(),
                       input_fn=lambda _p: next(answers), print_fn=shown.append)
@@ -174,7 +173,7 @@ class LoginMenuTest(DatabaseTestCase):
     def test_admin_menu_reaches_admin_options_only(self):
         auth_menu, _ = self.build(["admin@viajes.cl"], ["clave1234"])
         package_menu, booking_menu, destination_menu = mock.MagicMock(), mock.MagicMock(), mock.MagicMock()
-        answers = iter(["1", "1", "2", "3", "0", "0"])  # destinations, packages, all bookings
+        answers = iter(["1", "1", "2", "3", "0", "0"]) 
         app = AppMenu(auth_menu, destination_menu, package_menu, booking_menu, mock.MagicMock(), mock.MagicMock(),
                       input_fn=lambda _p: next(answers), print_fn=lambda _t: None)
         app.run()

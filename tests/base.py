@@ -17,9 +17,8 @@ ENV_KEYS = ("DB_ENGINE", "DB_PATH", "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", 
 
 
 class DatabaseTestCase(unittest.TestCase):
-    """Each test gets its own temporary SQLite database and fast password hashing."""
 
-    ENGINE = os.environ.get("TEST_ENGINE", "sqlite")  # TEST_ENGINE=mysql runs the same tests on MySQL/MariaDB
+    ENGINE = os.environ.get("TEST_ENGINE", "sqlite") 
 
     def setUp(self):
         patcher = mock.patch("domain.security.ITERATIONS", 1000)

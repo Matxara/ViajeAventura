@@ -1,8 +1,3 @@
--- Viajes Aventura - schema for MySQL / MariaDB
--- Running this script several times is safe (IF NOT EXISTS).
-
--- Users: one table, the role decides the permissions (ADMIN or CUSTOMER).
--- password_hash stores 'pbkdf2_sha256$iterations$salt$hash', never the password.
 CREATE TABLE IF NOT EXISTS users (
     id            INT AUTO_INCREMENT PRIMARY KEY,
     full_name     VARCHAR(100) NOT NULL,
@@ -33,7 +28,6 @@ CREATE TABLE IF NOT EXISTS packages (
     description VARCHAR(500)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Route of a package: its destinations in visiting order.
 CREATE TABLE IF NOT EXISTS package_destinations (
     package_id     INT NOT NULL,
     destination_id INT NOT NULL,
@@ -47,7 +41,6 @@ CREATE TABLE IF NOT EXISTS package_destinations (
     CONSTRAINT fk_pd_destination FOREIGN KEY (destination_id) REFERENCES destinations (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- A scheduled trip of a package: its own dates, price and seats.
 CREATE TABLE IF NOT EXISTS departures (
     id               INT AUTO_INCREMENT PRIMARY KEY,
     package_id       INT           NOT NULL,
@@ -62,7 +55,6 @@ CREATE TABLE IF NOT EXISTS departures (
     CONSTRAINT fk_departures_package FOREIGN KEY (package_id) REFERENCES packages (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Bookings: price_per_person and total_cost are a copy of the conditions contracted on the booking date.
 CREATE TABLE IF NOT EXISTS bookings (
     id               INT AUTO_INCREMENT PRIMARY KEY,
     customer_id      INT           NOT NULL,
@@ -80,7 +72,6 @@ CREATE TABLE IF NOT EXISTS bookings (
     CONSTRAINT fk_bookings_departure FOREIGN KEY (departure_id) REFERENCES departures (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- People who travel in a booking.
 CREATE TABLE IF NOT EXISTS passengers (
     id          INT AUTO_INCREMENT PRIMARY KEY,
     booking_id  INT          NOT NULL,
@@ -90,9 +81,6 @@ CREATE TABLE IF NOT EXISTS passengers (
     CONSTRAINT fk_passengers_booking FOREIGN KEY (booking_id) REFERENCES bookings (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Progress of each passenger on each stage (stop) of the route. One row per passenger and stage:
--- it keeps the last status with its date and the administrator who registered it.
--- A stage without a row is "PENDING".
 CREATE TABLE IF NOT EXISTS stage_progress (
     id             INT AUTO_INCREMENT PRIMARY KEY,
     passenger_id   INT         NOT NULL,

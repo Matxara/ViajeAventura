@@ -12,7 +12,6 @@ class ReportMenu:
         self.show = print_fn
 
     def search_passengers(self, user):
-        """Administrator: passengers by package, period and trip status. Every filter is optional (Enter)."""
         try:
             packages = self.service.list_packages(user)
             if packages:

@@ -35,7 +35,6 @@ class PackageMenu:
                 self.show(f"No se pudo completar la operación: {error}")
 
     def show_offer(self, user=None):
-        """Offer visible to any logged user: packages, routes, departures and available seats."""
         if user is not None:
             self.user = user
         try:
