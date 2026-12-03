@@ -20,3 +20,11 @@ class BusinessRuleError(AppError):
 
 class PersistenceError(AppError):
     """The database could not complete the operation."""
+
+
+class AuthenticationError(AppError):
+    """Wrong credentials or no active session."""
+
+
+class PermissionDeniedError(AppError):
+    """The user is not allowed to do this action."""

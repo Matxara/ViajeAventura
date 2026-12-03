@@ -6,9 +6,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from base import DatabaseTestCase
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from domain.destination import Destination
+from domain.user import Administrator
 from domain.errors import BusinessRuleError, DuplicateError, NotFoundError, PersistenceError, ValidationError
 from persistence import connection
 from persistence.destination_repository import DestinationRepository
@@ -17,37 +21,6 @@ from presentation.destination_menu import DestinationMenu, format_cost, parse_co
 from services.destination_service import DestinationService
 
 ENV_KEYS = ("DB_ENGINE", "DB_PATH", "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD")
-
-
-class DatabaseTestCase(unittest.TestCase):
-    """Each test gets its own temporary SQLite database."""
-
-    def setUp(self):
-        self.previous = {key: os.environ.get(key) for key in ENV_KEYS}
-        self.temp_dir = tempfile.TemporaryDirectory()
-        os.environ["DB_ENGINE"] = "sqlite"
-        os.environ["DB_PATH"] = str(Path(self.temp_dir.name) / "test.db")
-        initialize_schema()
-        self.repository = DestinationRepository()
-        self.service = DestinationService(self.repository)
-
-    def tearDown(self):
-        self.temp_dir.cleanup()
-        for key, value in self.previous.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
-
-    def add_package_using(self, destination_id):
-        conn = connection.get_connection()
-        try:
-            conn.execute("INSERT INTO packages (name) VALUES ('Cono Sur')")
-            conn.execute("INSERT INTO package_destinations (package_id, destination_id, visit_order, nights) "
-                         "VALUES (1, ?, 1, 3)", (destination_id,))
-            conn.commit()
-        finally:
-            conn.close()
 
 
 class DestinationDomainTest(unittest.TestCase):
@@ -89,70 +62,70 @@ class DestinationDomainTest(unittest.TestCase):
 
 class DestinationCrudTest(DatabaseTestCase):
     def test_create_and_list(self):
-        d = self.service.create("Santiago", "Chile", "Capital", 120000)
+        d = self.service.create(self.admin, "Santiago", "Chile", "Capital", 120000)
         self.assertEqual(d.id, 1)
-        listed = self.service.list_destinations()
+        listed = self.service.list_destinations(self.admin)
         self.assertEqual([(x.id, x.name, x.country, x.base_cost) for x in listed],
                          [(1, "Santiago", "Chile", 120000.0)])
 
     def test_list_is_empty_at_start(self):
-        self.assertEqual(self.service.list_destinations(), [])
+        self.assertEqual(self.service.list_destinations(self.admin), [])
 
     def test_update_changes_cost(self):
-        d = self.service.create("Santiago", "Chile", "", 120000)
-        self.service.update(d.id, base_cost=150000)
-        self.assertEqual(self.service.get(d.id).base_cost, 150000.0)
-        self.assertEqual(self.service.get(d.id).name, "Santiago")
+        d = self.service.create(self.admin, "Santiago", "Chile", "", 120000)
+        self.service.update(self.admin, d.id, base_cost=150000)
+        self.assertEqual(self.service.get(self.admin, d.id).base_cost, 150000.0)
+        self.assertEqual(self.service.get(self.admin, d.id).name, "Santiago")
 
     def test_update_unknown_id(self):
         with self.assertRaises(NotFoundError):
-            self.service.update(99, name="X")
+            self.service.update(self.admin, 99, name="X")
 
     def test_invalid_update_does_not_change_database(self):
-        d = self.service.create("Santiago", "Chile", "", 120000)
+        d = self.service.create(self.admin, "Santiago", "Chile", "", 120000)
         with self.assertRaises(ValidationError):
-            self.service.update(d.id, base_cost=-1)
-        self.assertEqual(self.service.get(d.id).base_cost, 120000.0)
+            self.service.update(self.admin, d.id, base_cost=-1)
+        self.assertEqual(self.service.get(self.admin, d.id).base_cost, 120000.0)
 
     def test_duplicate_name_and_country_rejected_ignoring_case(self):
-        self.service.create("Santiago", "Chile", "", 1000)
+        self.service.create(self.admin, "Santiago", "Chile", "", 1000)
         with self.assertRaises(DuplicateError):
-            self.service.create("santiago", "CHILE", "", 2000)
+            self.service.create(self.admin, "santiago", "CHILE", "", 2000)
 
     def test_same_name_other_country_allowed(self):
-        self.service.create("Córdoba", "Argentina", "", 1000)
-        self.service.create("Córdoba", "España", "", 1000)
-        self.assertEqual(len(self.service.list_destinations()), 2)
+        self.service.create(self.admin, "Córdoba", "Argentina", "", 1000)
+        self.service.create(self.admin, "Córdoba", "España", "", 1000)
+        self.assertEqual(len(self.service.list_destinations(self.admin)), 2)
 
     def test_update_to_duplicate_rejected(self):
-        self.service.create("Santiago", "Chile", "", 1000)
-        other = self.service.create("Mendoza", "Argentina", "", 1000)
+        self.service.create(self.admin, "Santiago", "Chile", "", 1000)
+        other = self.service.create(self.admin, "Mendoza", "Argentina", "", 1000)
         with self.assertRaises(DuplicateError):
-            self.service.update(other.id, name="Santiago", country="Chile")
+            self.service.update(self.admin, other.id, name="Santiago", country="Chile")
 
     def test_delete_when_no_packages(self):
-        d = self.service.create("Mendoza", "Argentina", "", 1000)
-        self.assertEqual(self.service.retire_or_delete(d.id), DestinationService.DELETED)
-        self.assertEqual(self.service.list_destinations(True), [])
+        d = self.service.create(self.admin, "Mendoza", "Argentina", "", 1000)
+        self.assertEqual(self.service.retire_or_delete(self.admin, d.id), DestinationService.DELETED)
+        self.assertEqual(self.service.list_destinations(self.admin, True), [])
 
     def test_retire_when_used_by_package(self):
-        d = self.service.create("Mendoza", "Argentina", "", 1000)
+        d = self.service.create(self.admin, "Mendoza", "Argentina", "", 1000)
         self.add_package_using(d.id)
-        self.assertEqual(self.service.retire_or_delete(d.id), DestinationService.RETIRED)
-        self.assertEqual(self.service.list_destinations(), [])
-        retired = self.service.list_destinations(True)
+        self.assertEqual(self.service.retire_or_delete(self.admin, d.id), DestinationService.RETIRED)
+        self.assertEqual(self.service.list_destinations(self.admin), [])
+        retired = self.service.list_destinations(self.admin, True)
         self.assertEqual(len(retired), 1)
         self.assertFalse(retired[0].active)
         self.assertIsNotNone(retired[0].retired_at)
 
     def test_retired_destination_keeps_its_link_with_the_package(self):
-        d = self.service.create("Mendoza", "Argentina", "", 1000)
+        d = self.service.create(self.admin, "Mendoza", "Argentina", "", 1000)
         self.add_package_using(d.id)
-        self.service.retire_or_delete(d.id)
+        self.service.retire_or_delete(self.admin, d.id)
         self.assertTrue(self.repository.has_packages(d.id))
 
     def test_database_blocks_deleting_a_destination_used_by_a_package(self):
-        d = self.service.create("Mendoza", "Argentina", "", 1000)
+        d = self.service.create(self.admin, "Mendoza", "Argentina", "", 1000)
         self.add_package_using(d.id)
         with self.assertRaises(BusinessRuleError):
             self.repository.delete(d.id)
@@ -162,28 +135,27 @@ class DestinationCrudTest(DatabaseTestCase):
             self.repository.delete(99)
 
     def test_data_survives_restart(self):
-        self.service.create("Santiago", "Chile", "", 120000)
+        self.service.create(self.admin, "Santiago", "Chile", "", 120000)
         initialize_schema()  # a restart runs the schema again: it must not erase anything
         new_service = DestinationService(DestinationRepository())
-        self.assertEqual([d.name for d in new_service.list_destinations()], ["Santiago"])
+        self.assertEqual([d.name for d in new_service.list_destinations(self.admin)], ["Santiago"])
 
     def test_sql_injection_text_is_stored_as_plain_text(self):
         evil = "'); DROP TABLE destinations; --"
-        self.service.create(evil, "Chile", "", 1000)
-        self.assertEqual(self.service.list_destinations()[0].name, evil)
+        self.service.create(self.admin, evil, "Chile", "", 1000)
+        self.assertEqual(self.service.list_destinations(self.admin)[0].name, evil)
 
     def test_stored_values_cannot_break_database_checks(self):
-        conn = connection.get_connection()
-        try:
-            with self.assertRaises(sqlite3.IntegrityError):
-                conn.execute("INSERT INTO destinations (name, country, base_cost) VALUES ('A', 'B', -1)")
-        finally:
-            conn.close()
+        with self.assertRaises(connection.DATABASE_ERRORS):
+            self.sql("INSERT INTO destinations (name, country, base_cost) VALUES ('A', 'B', -1)")
 
     def test_database_error_becomes_persistence_error(self):
-        os.environ["DB_PATH"] = str(Path(self.temp_dir.name) / "missing_dir" / "x.db")
+        if self.ENGINE == "mysql":
+            os.environ["DB_NAME"] = "base_que_no_existe"
+        else:
+            os.environ["DB_PATH"] = str(Path(self.temp_dir.name) / "missing_dir" / "x.db")
         with self.assertRaises(PersistenceError) as ctx:
-            self.service.list_destinations()
+            self.service.list_destinations(self.admin)
         self.assertNotIn("Traceback", str(ctx.exception))
 
 
@@ -209,7 +181,7 @@ class MenuTest(DatabaseTestCase):
     def run_menu(self, answers):
         outputs = []
         feed = iter(answers)
-        DestinationMenu(self.service, input_fn=lambda _prompt: next(feed), print_fn=outputs.append).run()
+        DestinationMenu(self.service, input_fn=lambda _prompt: next(feed), print_fn=outputs.append).run(self.admin)
         return "\n".join(outputs)
 
     def test_full_flow(self):
@@ -228,17 +200,17 @@ class MenuTest(DatabaseTestCase):
         self.assertIn("No hay destinos registrados.", text)
 
     def test_retire_message_when_used(self):
-        d = self.service.create("Mendoza", "Argentina", "", 1000)
+        d = self.service.create(self.admin, "Mendoza", "Argentina", "", 1000)
         self.add_package_using(d.id)
         text = self.run_menu(["5", str(d.id), "s", "3", "0"])
         self.assertIn("se retiró", text)
         self.assertIn("Retirado", text)
 
     def test_cancel_keeps_destination(self):
-        d = self.service.create("Mendoza", "Argentina", "", 1000)
+        d = self.service.create(self.admin, "Mendoza", "Argentina", "", 1000)
         text = self.run_menu(["5", str(d.id), "n", "0"])
         self.assertIn("Operación cancelada.", text)
-        self.assertEqual(len(self.service.list_destinations()), 1)
+        self.assertEqual(len(self.service.list_destinations(self.admin)), 1)
 
     def test_errors_show_spanish_messages_and_menu_continues(self):
         text = self.run_menu(["1", "", "Chile", "", "100", "1", "X", "Chile", "", "abc",
@@ -274,7 +246,7 @@ class MySQLSchemaTest(unittest.TestCase):
                "DB_NAME": "viajes_aventura", "DB_USER": "root", "DB_PASSWORD": ""}
         with mock.patch.dict(os.environ, env), \
                 mock.patch("persistence.connection.pymysql.connect", return_value=fake_conn):
-            created = DestinationService(DestinationRepository()).create("Santiago", "Chile", "", 1000)
+            created = DestinationService(DestinationRepository()).create(Administrator("A Prueba", "a@v.cl", "x"), "Santiago", "Chile", "", 1000)
         sql = fake_cursor.execute.call_args.args[0]
         self.assertIn("%s", sql)
         self.assertNotIn("?", sql)
