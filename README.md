@@ -30,6 +30,8 @@ La conexión a la base de datos vive únicamente en `persistence`.
 
 5. Usar la aplicación:
 
+   python src/main.py --create-admin
+
    python src/main.py
 
 # Usar MariaDB
