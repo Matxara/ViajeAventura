@@ -12,6 +12,17 @@ class BookingService:
         self.packages = package_repository
         self.today = today
 
+    def get_open_departure(self, user, departure_id):
+        require_customer(user)
+        departure = self.packages.find_departure(departure_id)
+        if departure is None:
+            raise NotFoundError("No existe una salida con ese identificador.")
+        if departure.start_date < self.today():
+            raise BusinessRuleError("Esa salida ya comenzó y no admite nuevas reservas.")
+        if departure.is_sold_out():
+            raise BusinessRuleError("Esa salida está agotada.")
+        return departure
+
     def book(self, user, departure_id, passengers):
         require_customer(user)
         departure = self.packages.find_departure(departure_id)

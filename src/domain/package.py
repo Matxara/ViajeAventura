@@ -17,6 +17,8 @@ def _clean_name(value):
     value = value.strip()
     if len(value) > NAME_MAX:
         raise ValidationError(f"El nombre del paquete no puede superar los {NAME_MAX} caracteres.")
+    if not any(c.isalpha() for c in value):
+        raise ValidationError("El nombre del paquete debe incluir letras.")
     return value
 
 
@@ -44,7 +46,6 @@ def _clean_date(value, label):
 
 
 class PackageStop:
-    """One destination of a package, with its place in the route."""
 
     def __init__(self, destination: Destination, visit_order, nights=None):
         self.destination = destination
@@ -56,7 +57,6 @@ class PackageStop:
 
 
 class Departure:
-    """A scheduled trip of a package: its dates, price and seats are its own."""
 
     def __init__(self, start_date, end_date, price_per_person, total_seats, id=None, package_id=None,
                  seats_taken=0, package_name=None):
@@ -87,7 +87,6 @@ class Departure:
 
 
 class Package:
-    """A route that combines at least two destinations in a visiting order."""
 
     def __init__(self, name, description="", id=None):
         self.id = id
@@ -124,3 +123,8 @@ class Package:
         departure = Departure(start_date, end_date, price_per_person, total_seats, package_id=self.id)
         self.departures.append(departure)
         return departure
+
+
+clean_package_name = _clean_name
+clean_package_description = _clean_description
+clean_int = _clean_int

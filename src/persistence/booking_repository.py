@@ -17,8 +17,6 @@ def _to_date(value):
 
 class BookingRepository(BaseRepository):
     def insert(self, booking):
-        """Saves the booking and its passengers in ONE transaction.
-        The seat check is part of the INSERT itself, so two simultaneous bookings cannot both take the last seats."""
         def work(cursor, ph):
             for passenger in booking.passengers:
                 cursor.execute(

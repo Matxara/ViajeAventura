@@ -97,7 +97,7 @@ class ProgressServiceTest(BookingBase):
         self.tracking = ProgressService(self.progress, self.svc, now=lambda: NOW)
         from services.auth_service import AuthService
         from persistence.user_repository import UserRepository
-        self.real_admin = AuthService(UserRepository()).register_administrator("Admin Viajes", "admin@viajes.cl", "clave1234")
+        self.real_admin = AuthService(UserRepository()).register_administrator("Admin Viajes", "admin@viajes.cl", "1234")
         self.booking = self.svc.book(self.ana, self.departure.id, [("Ana Pérez", "11111111-1"), ("Luis Soto", "22222222-2")])
         self.ana_p, self.luis_p = self.progress.find_by_booking(self.booking.id)
         self.santiago, self.mendoza = self.ana_p.stops[0].destination.id, self.ana_p.stops[1].destination.id
@@ -199,11 +199,11 @@ class ProgressMenuTest(ProgressServiceTest):
 
     def test_invalid_menu_input_shows_messages(self):
         for answers, expected in (
-                (["abc"], "El identificador debe ser un número entero positivo."),
+                (["abc", "cancelar"], "El identificador debe ser un número entero positivo."),
                 (["999"], "No existe una reserva"),
-                ([str(self.booking.id), "9"], "Elija el número de uno de los pasajeros"),
-                ([str(self.booking.id), "1", "7"], "Esa etapa no existe"),
-                ([str(self.booking.id), "1", "1", "9"], "Elija 1, 2 o 3")):
+                ([str(self.booking.id), "9", "cancelar"], "Elija el número de uno de los pasajeros"),
+                ([str(self.booking.id), "1", "7", "cancelar"], "Esa etapa no existe"),
+                ([str(self.booking.id), "1", "1", "9", "cancelar"], "Elija 1, 2 o 3")):
             with self.subTest(answers=answers):
                 self.assertIn(expected, self.run_menu(self.real_admin, "record_progress", answers))
 

@@ -13,6 +13,8 @@ def _clean_person_name(value):
     value = value.strip()
     if not 2 <= len(value) <= 100:
         raise ValidationError("El nombre del pasajero debe tener entre 2 y 100 caracteres.")
+    if not any(c.isalpha() for c in value):
+        raise ValidationError("El nombre del pasajero debe incluir letras.")
     return value
 
 
@@ -27,8 +29,6 @@ def _clean_document(value):
 
 
 class Passenger:
-    """A person who travels in a booking. When loaded for tracking it also knows the stages of its
-    package route (stops, in visiting order) and the progress registered on each one."""
 
     def __init__(self, full_name, document_id, id=None):
         self.id = id
@@ -68,7 +68,6 @@ class Passenger:
         return TripStatus.PENDING
 
     def record_progress(self, destination_id, status, recorded_at, admin):
-        """Registers a status on a stage. The whole route must stay in order, otherwise nothing changes."""
         if status not in StageStatus.ALL:
             raise ValidationError("El estado de la etapa no es válido.")
         if self.booking_status != Booking.CONFIRMED:
@@ -84,8 +83,6 @@ class Passenger:
 
 
 class Booking:
-    """Links a customer and their passengers with one specific departure.
-    price_per_person and total_cost are a copy of the conditions at booking time."""
 
     CONFIRMED = "CONFIRMED"
     CANCELLED = "CANCELLED"
@@ -126,3 +123,7 @@ class Booking:
     def validate(self):
         if not self.passengers:
             raise ValidationError("La reserva debe incluir al menos un pasajero.")
+
+
+clean_person_name = _clean_person_name
+clean_document = _clean_document

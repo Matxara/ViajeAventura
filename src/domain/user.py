@@ -16,6 +16,8 @@ def clean_name(value):
         raise ValidationError("El nombre es obligatorio.")
     if not NAME_MIN <= len(value) <= NAME_MAX:
         raise ValidationError(f"El nombre debe tener entre {NAME_MIN} y {NAME_MAX} caracteres.")
+    if not any(c.isalpha() for c in value):
+        raise ValidationError("El nombre debe incluir letras.")
     return value
 
 

@@ -172,7 +172,7 @@ class PackageServiceTest(DatabaseTestCase):
         self.svc.schedule_departure(self.admin, pkg.id, date(2027, 1, 5), date(2027, 1, 12), None, 10)
         with self.assertRaises(ValidationError):
             self.svc.schedule_departure(self.admin, pkg.id, date(2027, 1, 5), date(2027, 1, 20), None, 10)
-        with self.assertRaises(DuplicateError): 
+        with self.assertRaises(DuplicateError):
             self.packages.insert_departure(Departure(date(2027, 1, 5), date(2027, 1, 20), 1000, 5, package_id=pkg.id))
 
     def test_departure_for_unknown_package(self):
@@ -183,7 +183,7 @@ class PackageServiceTest(DatabaseTestCase):
         pkg = self.make_package()
         dep = self.svc.schedule_departure(self.admin, pkg.id, date(2027, 1, 5), date(2027, 1, 12), None, 10)
         auth = AuthService(UserRepository())
-        ana = auth.register_customer("Ana Pérez", "ana@correo.cl", "clave1234")
+        ana = auth.register_customer("Ana Pérez", "ana@correo.cl", "1234")
         for count, status in ((4, "CONFIRMED"), (3, "CANCELLED")):
             self.sql("INSERT INTO bookings (customer_id, departure_id, booking_date, passenger_count, "
                      "price_per_person, total_cost, status) VALUES (?, ?, '2026-12-02', ?, 250000, ?, ?)",
@@ -240,12 +240,15 @@ class PackageMenuTest(DatabaseTestCase):
 
     def test_menu_continues_after_invalid_input(self):
         text = self.run_admin([
-            "1", "Cono Sur", "", "1", "",
-            "1", "Cono Sur", "", "1,2", "x",
+            "1", "Cono Sur", "", "1", "1,1", "1,9", "1,2", "x", "0", "400", "cancelar",
             "2",
             "9", "0"])
         self.assertIn("al menos 2 destinos", text)
+        self.assertIn("Hay un destino repetido", text)
+        self.assertIn("no están en la lista de destinos disponibles: 9", text)
         self.assertIn("Las noches debe ser un número entero positivo.", text)
+        self.assertIn("Las noches debe estar entre 1 y 365.", text)
+        self.assertIn("Operación cancelada.", text)
         self.assertIn("Primero cree un paquete.", text)
         self.assertIn("Opción no válida", text)
         self.assertNotIn("Traceback", text)
@@ -253,13 +256,17 @@ class PackageMenuTest(DatabaseTestCase):
     def test_invalid_dates_and_seats_show_messages(self):
         self.svc.create_package(self.admin, "Cono Sur", "", [(1, None), (2, None)])
         text = self.run_admin([
-            "2", "1", "31-02-2027", "12-01-2027",
-            "2", "1", "12-01-2027", "05-01-2027", "", "10",
-            "2", "1", "05-01-2027", "12-01-2027", "", "0",
+            "2", "9", "1", "31-02-2027", "12-01-2027", "05-01-2027", "12-01-2027",
+            "abc", "", "0", "10",
+            "2", "1", "12-01-2027", "cancelar",
             "0"])
+        self.assertIn("No existe un paquete con ese identificador.", text)
         self.assertIn("La fecha de inicio no es válida.", text)
-        self.assertIn("anterior a la fecha de inicio", text)
+        self.assertIn("anterior a la de inicio", text)
+        self.assertIn("El costo por persona debe ser un número", text)
         self.assertIn("El cupo debe ser un número entero positivo.", text)
+        self.assertIn("Salida 1 programada", text)
+        self.assertIn("ya tiene una salida con esa fecha de inicio", text)
 
     def test_customer_sees_offer_with_sold_out_label(self):
         pkg = self.svc.create_package(self.admin, "Cono Sur", "", [(1, None), (2, None)])

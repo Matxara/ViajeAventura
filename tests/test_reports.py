@@ -20,16 +20,15 @@ START2, END2 = START + timedelta(days=60), END + timedelta(days=60)
 
 
 class ReportBase(BookingBase):
-    """Package 1 (Cono Sur): Ana (finished) and Luis (traveling). Package 2 (Norte): Pedro (pending)."""
 
     def setUp(self):
         super().setUp()
-        self.real_admin = AuthService(UserRepository()).register_administrator("Admin Viajes", "admin@viajes.cl", "clave1234")
+        self.real_admin = AuthService(UserRepository()).register_administrator("Admin Viajes", "admin@viajes.cl", "1234")
         self.progress = ProgressRepository()
         self.tracking = ProgressService(self.progress, self.svc, now=lambda: datetime(2027, 1, 2, 9, 0, 0))
         self.reports = ReportService(self.progress, PackageRepository())
         self.departure1 = self.package_service.schedule_departure(
-            self.admin, self.package.id, START.replace(year=2030), END.replace(year=2030), None, 5)  # unused extra date
+            self.admin, self.package.id, START.replace(year=2030), END.replace(year=2030), None, 5)
         lima = self.service.create(self.admin, "Lima", "Perú", "", 50000)
         cusco = self.service.create(self.admin, "Cusco", "Perú", "", 70000)
         self.north = self.package_service.create_package(self.admin, "Norte", "", [(lima.id, None), (cusco.id, None)])
@@ -149,12 +148,12 @@ class ReportMenuTest(ReportBase):
 
     def test_invalid_input_shows_messages(self):
         for answers, expected in (
-                (["abc"], "El identificador debe ser un número entero positivo."),
-                (["999", "", "", ""], "No existe un paquete"),
-                (["", "31-02-2027"], "La fecha «desde» no es válida"),
-                (["", "", "mañana"], "La fecha «hasta» no es válida"),
-                (["", "10-01-2027", "05-01-2027", ""], "no puede ser posterior"),
-                (["", "", "", "9"], "Elija 1, 2 o 3")):
+                (["abc", "cancelar"], "El identificador debe ser un número entero positivo."),
+                (["999", "cancelar"], "Ese paquete no está en la lista."),
+                (["", "31-02-2027", "cancelar"], "La fecha «desde» no es válida"),
+                (["", "", "mañana", "cancelar"], "La fecha «hasta» no es válida"),
+                (["", "10-01-2027", "05-01-2027", "cancelar"], "no puede ser anterior a la fecha «desde»"),
+                (["", "", "", "9", "cancelar"], "Elija 1, 2 o 3")):
             with self.subTest(answers=answers):
                 text = self.run_menu(self.real_admin, answers)
                 self.assertIn(expected, text)

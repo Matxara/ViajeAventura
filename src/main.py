@@ -24,7 +24,6 @@ from services.report_service import ReportService
 
 
 def check_database():
-    """Return True when the database answers. Prints a clear message in Spanish otherwise."""
     try:
         connected = check_connection()
         description = describe_database()
@@ -42,7 +41,6 @@ def check_database():
 
 
 def build_application():
-    """The only place that connects the layers: presentation -> services -> persistence."""
     user_repository = UserRepository()
     destination_repository = DestinationRepository()
     package_repository = PackageRepository()

@@ -17,7 +17,8 @@ from domain.errors import BusinessRuleError, DuplicateError, NotFoundError, Pers
 from persistence import connection
 from persistence.destination_repository import DestinationRepository
 from persistence.schema import get_schema_path, initialize_schema
-from presentation.destination_menu import DestinationMenu, format_cost, parse_cost
+from presentation.common import parse_cost
+from presentation.destination_menu import DestinationMenu, format_cost
 from services.destination_service import DestinationService
 
 ENV_KEYS = ("DB_ENGINE", "DB_PATH", "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD")
@@ -136,7 +137,7 @@ class DestinationCrudTest(DatabaseTestCase):
 
     def test_data_survives_restart(self):
         self.service.create(self.admin, "Santiago", "Chile", "", 120000)
-        initialize_schema() 
+        initialize_schema()
         new_service = DestinationService(DestinationRepository())
         self.assertEqual([d.name for d in new_service.list_destinations(self.admin)], ["Santiago"])
 
@@ -213,14 +214,25 @@ class MenuTest(DatabaseTestCase):
         self.assertEqual(len(self.service.list_destinations(self.admin)), 1)
 
     def test_errors_show_spanish_messages_and_menu_continues(self):
-        text = self.run_menu(["1", "", "Chile", "", "100", "1", "X", "Chile", "", "abc",
-                              "4", "zz", "5", "99", "9", "0"])
+        text = self.run_menu(["1", "", "X", "", "Chile", "", "abc", "-5", "100",
+                              "4", "zz", "99", "cancelar",
+                              "5", "cancelar", "9", "0"])
         self.assertIn("El nombre es obligatorio.", text)
+        self.assertIn("El país es obligatorio.", text)
         self.assertIn("El costo por persona debe ser un número", text)
+        self.assertIn("El costo por persona debe ser mayor que cero.", text)
         self.assertIn("El identificador debe ser un número entero positivo.", text)
         self.assertIn("No existe un destino con ese identificador.", text)
+        self.assertIn("Operación cancelada.", text)
+        self.assertIn("Destino registrado con el identificador 1.", text)
         self.assertIn("Opción no válida", text)
         self.assertNotIn("Traceback", text)
+
+    def test_repeated_destination_is_rejected_as_soon_as_name_and_country_are_typed(self):
+        text = self.run_menu(["1", "Santiago", "Chile", "", "100", "1", "santiago", "CHILE", "Valparaíso", "Chile",
+                              "", "200", "0"])
+        self.assertIn("Ya existe un destino con ese nombre y ese país.", text)
+        self.assertIn("Destino registrado con el identificador 2.", text)
 
 
 class MySQLSchemaTest(unittest.TestCase):

@@ -1,7 +1,7 @@
 import re
 from datetime import date, datetime
 
-from domain.errors import ValidationError
+from domain.errors import CancelledError, DuplicateError, NotFoundError, ValidationError
 
 _THOUSANDS = re.compile(r"^\d{1,3}(\.\d{3})+(,\d+)?$")
 
@@ -22,8 +22,10 @@ def parse_cost(text):
 
 def parse_id(text):
     text = text.strip()
-    if not text.isdigit() or int(text) <= 0:
+    if not (text.isascii() and text.isdigit()) or int(text) <= 0:
         raise ValidationError("El identificador debe ser un número entero positivo.")
+    if int(text) > ID_MAX:
+        raise ValidationError("El identificador es demasiado grande.")
     return int(text)
 
 
@@ -52,6 +54,34 @@ def format_date(value: date):
 
 def parse_positive_int(text, label):
     text = text.strip()
-    if not text.isdigit() or int(text) <= 0:
+    if not (text.isascii() and text.isdigit()) or int(text) <= 0:
         raise ValidationError(f"{label} debe ser un número entero positivo.")
+    if int(text) > ID_MAX:
+        raise ValidationError(f"{label} es demasiado grande.")
     return int(text)
+
+
+ID_MAX = 2_147_483_647
+CANCEL_WORD = "cancelar"
+CANCEL_HINT = "(Escriba «cancelar» en cualquier momento para volver al menú.)"
+
+
+def ask_valid(ask, show, prompt, parse, optional=False):
+    while True:
+        text = ask(prompt)
+        if text.strip().lower() == CANCEL_WORD:
+            raise CancelledError("Operación cancelada.")
+        if optional and not text.strip():
+            return None
+        try:
+            return parse(text)
+        except (ValidationError, NotFoundError, DuplicateError) as error:
+            show(f"  ✗ {error} Intente de nuevo.")
+
+
+def parse_money(text, max_value=None):
+    from domain.destination import clean_cost
+    value = clean_cost(parse_cost(text))
+    if max_value is not None and value > max_value:
+        raise ValidationError(f"El monto no puede superar {format_cost(max_value)}.")
+    return value

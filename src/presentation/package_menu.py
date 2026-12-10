@@ -1,5 +1,8 @@
 from domain.errors import AppError, ValidationError
-from presentation.common import format_cost, format_date, parse_date, parse_id, parse_positive_int, parse_cost
+from domain.package import (MIN_STOPS, NIGHTS_MAX, PRICE_MAX, SEATS_MAX, clean_int, clean_package_description,
+                            clean_package_name)
+from presentation.common import (CANCEL_HINT, ask_valid, format_cost, format_date, parse_date, parse_id,
+                                 parse_money, parse_positive_int)
 
 ADMIN_MENU = """
 === Gestión de paquetes y salidas ===
@@ -61,6 +64,25 @@ class PackageMenu:
                 self.show(f"  Salida {dep.id}: {format_date(dep.start_date)} al {format_date(dep.end_date)} · "
                           f"{format_cost(dep.price_per_person)} por persona · {seats}")
 
+    def _valid(self, prompt, parse, optional=False):
+        return ask_valid(self.ask, self.show, prompt, parse, optional)
+
+    @staticmethod
+    def _destination_ids(raw, available_ids):
+        ids = []
+        for part in raw.split(","):
+            if part.strip():
+                ids.append(parse_id(part))
+        if len(ids) < MIN_STOPS:
+            raise ValidationError(f"Indique al menos {MIN_STOPS} destinos, separados por coma.")
+        if len(set(ids)) != len(ids):
+            raise ValidationError("Hay un destino repetido en la lista.")
+        unknown = [i for i in ids if i not in available_ids]
+        if unknown:
+            raise ValidationError("Estos identificadores no están en la lista de destinos disponibles: "
+                                  + ", ".join(str(i) for i in unknown) + ".")
+        return ids
+
     def create_package(self):
         destinations = self.service.list_available_destinations(self.user)
         if len(destinations) < 2:
@@ -68,17 +90,25 @@ class PackageMenu:
         self.show("Destinos disponibles:")
         for d in destinations:
             self.show(f"  {d.id}. {d.name} ({d.country}) — {format_cost(d.base_cost)}")
-        name = self.ask("Nombre del paquete: ")
-        description = self.ask("Descripción (opcional): ")
-        raw = self.ask("Identificadores de los destinos en el orden de visita, separados por coma (mínimo 2): ")
-        ids = [parse_id(part) for part in raw.split(",") if part.strip()]
-        names = {d.id: d.name for d in destinations}
+        self.show(CANCEL_HINT)
+
+        def check_name(text):
+            name = clean_package_name(text)
+            self.service.ensure_name_free(self.user, name)
+            return name
+
+        name = self._valid("Nombre del paquete: ", check_name)
+        description = self._valid("Descripción (opcional): ", clean_package_description, optional=True)
+        available = {d.id: d.name for d in destinations}
+        ids = self._valid("Identificadores de los destinos en el orden de visita, separados por coma (mínimo 2): ",
+                          lambda t: self._destination_ids(t, available))
         stops = []
         for destination_id in ids:
-            label = names.get(destination_id, f"destino {destination_id}")
-            nights_text = self.ask(f"Noches en {label} (Enter para omitir): ").strip()
-            stops.append((destination_id, parse_positive_int(nights_text, "Las noches") if nights_text else None))
-        package = self.service.create_package(self.user, name, description, stops)
+            nights = self._valid(f"Noches en {available[destination_id]} (Enter para omitir): ",
+                                 lambda t: clean_int(parse_positive_int(t, "Las noches"), "Las noches", 1, NIGHTS_MAX),
+                                 optional=True)
+            stops.append((destination_id, nights))
+        package = self.service.create_package(self.user, name, description or "", stops)
         self.show(f"Paquete creado con el identificador {package.id}. "
                   f"Costo por persona: {format_cost(package.calculate_cost_per_person())}.")
 
@@ -88,13 +118,28 @@ class PackageMenu:
             raise ValidationError("Primero cree un paquete.")
         for p in packages:
             self.show(f"  {p.id}. {p.name} — costo por persona {format_cost(p.calculate_cost_per_person())}")
-        package = self.service.get_package(self.user, parse_id(self.ask("Identificador del paquete: ")))
-        start = parse_date(self.ask("Fecha de inicio (dd-mm-aaaa): "), "La fecha de inicio")
-        end = parse_date(self.ask("Fecha de término (dd-mm-aaaa): "), "La fecha de término")
-        price_text = self.ask(
-            f"Precio por persona (Enter = {format_cost(package.calculate_cost_per_person())}): ").strip()
-        price = parse_cost(price_text) if price_text else None
-        seats = parse_positive_int(self.ask("Cupo de personas: "), "El cupo")
+        self.show(CANCEL_HINT)
+        package = self._valid("Identificador del paquete: ",
+                              lambda t: self.service.get_package(self.user, parse_id(t)))
+
+        def check_start(text):
+            start = parse_date(text, "La fecha de inicio")
+            if any(d.start_date == start for d in package.departures):
+                raise ValidationError("Ese paquete ya tiene una salida con esa fecha de inicio.")
+            return start
+
+        def check_end(text):
+            end = parse_date(text, "La fecha de término")
+            if end < start:
+                raise ValidationError("La fecha de término no puede ser anterior a la de inicio.")
+            return end
+
+        start = self._valid("Fecha de inicio (dd-mm-aaaa): ", check_start)
+        end = self._valid("Fecha de término (dd-mm-aaaa): ", check_end)
+        price = self._valid(f"Precio por persona (Enter = {format_cost(package.calculate_cost_per_person())}): ",
+                            lambda t: parse_money(t, PRICE_MAX), optional=True)
+        seats = self._valid("Cupo de personas: ",
+                            lambda t: clean_int(parse_positive_int(t, "El cupo"), "El cupo", 1, SEATS_MAX))
         departure = self.service.schedule_departure(self.user, package.id, start, end, price, seats)
         self.show(f"Salida {departure.id} programada del {format_date(start)} al {format_date(end)} "
                   f"con {seats} cupos a {format_cost(departure.price_per_person)} por persona.")

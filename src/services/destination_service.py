@@ -1,10 +1,9 @@
 from domain.destination import Destination
-from domain.errors import NotFoundError
+from domain.errors import DuplicateError, NotFoundError
 from services.permissions import require_admin
 
 
 class DestinationService:
-
 
     RETIRED = "retired"
     DELETED = "deleted"
@@ -15,6 +14,13 @@ class DestinationService:
     def create(self, user, name, country, description, base_cost):
         require_admin(user)
         return self.repository.insert(Destination(name, country, description, base_cost))
+
+    def ensure_free(self, user, name, country, ignore_id=None):
+        require_admin(user)
+        same = (name.strip().lower(), country.strip().lower())
+        for other in self.repository.find_all(include_retired=True):
+            if other.id != ignore_id and (other.name.lower(), other.country.lower()) == same:
+                raise DuplicateError("Ya existe un destino con ese nombre y ese país.")
 
     def get(self, user, destination_id):
         require_admin(user)

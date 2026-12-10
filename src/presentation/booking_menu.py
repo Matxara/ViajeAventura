@@ -1,5 +1,6 @@
-from domain.errors import AppError
-from presentation.common import format_cost, format_date, parse_id, parse_positive_int
+from domain.booking import clean_document, clean_person_name
+from domain.errors import AppError, ValidationError
+from presentation.common import CANCEL_HINT, ask_valid, format_cost, format_date, parse_id, parse_positive_int
 
 STATUS = {"CONFIRMED": "Confirmada", "CANCELLED": "Cancelada"}
 
@@ -18,18 +19,39 @@ class BookingMenu:
         self.show(f"  Pasajeros: {b.passenger_count} · {format_cost(b.price_per_person)} por persona · "
                   f"Total: {format_cost(b.total_cost)}")
 
+    def _valid(self, prompt, parse, optional=False):
+        return ask_valid(self.ask, self.show, prompt, parse, optional)
+
     def book(self, user):
         try:
             if self.offer_fn:
                 self.offer_fn(user)
-            departure_id = parse_id(self.ask("Número de la salida que desea reservar: "))
-            count = parse_positive_int(self.ask("Cantidad de pasajeros: "), "La cantidad de pasajeros")
-            passengers = []
+            self.show(CANCEL_HINT)
+            departure = self._valid("Número de la salida que desea reservar: ",
+                                    lambda t: self.service.get_open_departure(user, parse_id(t)))
+            seats = departure.available_seats()
+
+            def check_count(text):
+                number = parse_positive_int(text, "La cantidad de pasajeros")
+                if number > seats:
+                    raise ValidationError(f"Solo quedan {seats} cupos en esa salida.")
+                return number
+
+            count = self._valid("Cantidad de pasajeros: ", check_count)
+            passengers, documents = [], set()
             for number in range(1, count + 1):
-                name = self.ask(f"Pasajero {number} - nombre completo: ")
-                document = self.ask(f"Pasajero {number} - RUT o pasaporte: ")
+                name = self._valid(f"Pasajero {number} - nombre completo: ", clean_person_name)
+
+                def check_document(text):
+                    document = clean_document(text)
+                    if document in documents:
+                        raise ValidationError("Ese documento ya está en esta reserva.")
+                    return document
+
+                document = self._valid(f"Pasajero {number} - RUT o pasaporte: ", check_document)
+                documents.add(document)
                 passengers.append((name, document))
-            booking = self.service.book(user, departure_id, passengers)
+            booking = self.service.book(user, departure.id, passengers)
         except AppError as error:
             self.show(f"No se pudo completar la reserva: {error}")
             return None
@@ -63,7 +85,8 @@ class BookingMenu:
 
     def show_detail(self, user):
         try:
-            booking = self.service.get_booking(user, parse_id(self.ask("Número de la reserva: ")))
+            booking_id = ask_valid(self.ask, self.show, "Número de la reserva: ", parse_id)
+            booking = self.service.get_booking(user, booking_id)
         except AppError as error:
             self.show(f"No se pudo completar la operación: {error}")
             return

@@ -13,6 +13,11 @@ class PackageService:
         require_admin(user)
         return self.destinations.find_all(include_retired=False)
 
+    def ensure_name_free(self, user, name):
+        require_admin(user)
+        if self.packages.name_exists(name.strip()):
+            raise DuplicateError("Ya existe un paquete con ese nombre.")
+
     def create_package(self, user, name, description, stops):
         require_admin(user)
         package = Package(name, description)

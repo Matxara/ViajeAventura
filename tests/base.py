@@ -18,7 +18,7 @@ ENV_KEYS = ("DB_ENGINE", "DB_PATH", "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", 
 
 class DatabaseTestCase(unittest.TestCase):
 
-    ENGINE = os.environ.get("TEST_ENGINE", "sqlite") 
+    ENGINE = os.environ.get("TEST_ENGINE", "sqlite")
 
     def setUp(self):
         patcher = mock.patch("domain.security.ITERATIONS", 1000)
@@ -38,7 +38,6 @@ class DatabaseTestCase(unittest.TestCase):
         self.customer = Customer("Ana Prueba", "ana@correo.cl", "x")
 
     def prepare_mysql(self):
-        """Uses DB_HOST/DB_PORT/DB_USER/DB_PASSWORD from the environment and a throwaway database."""
         import pymysql
         os.environ["DB_ENGINE"] = "mysql"
         os.environ["DB_NAME"] = "viajes_test"
@@ -52,7 +51,6 @@ class DatabaseTestCase(unittest.TestCase):
             admin.close()
 
     def sql(self, statement, params=()):
-        """Runs raw SQL on the test database (write '?' for parameters) and returns the rows."""
         conn = connection.get_connection()
         try:
             cursor = conn.cursor()

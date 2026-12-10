@@ -80,7 +80,6 @@ class PackageRepository(BaseRepository):
         return self._safe(work)
 
     def find_departure(self, departure_id):
-        """One departure with the seats already taken and the name of its package."""
         def work(cursor, ph):
             cursor.execute(
                 f"SELECT dep.id, dep.package_id, dep.start_date, dep.end_date, dep.price_per_person, "

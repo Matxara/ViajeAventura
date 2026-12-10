@@ -29,7 +29,6 @@ class ProgressRepository(BaseRepository):
         return self._load("WHERE p.booking_id = {ph}", (booking_id,))
 
     def find_passengers(self, package_id=None, date_from=None, date_to=None):
-
         conditions, params = [f"b.status = '{Booking.CONFIRMED}'"], []
         if package_id is not None:
             conditions.append("dep.package_id = {ph}")

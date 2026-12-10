@@ -1,6 +1,6 @@
 from domain.errors import AppError, ValidationError
 from domain.progress import TripStatus
-from presentation.common import format_date, parse_date, parse_id
+from presentation.common import CANCEL_HINT, ask_valid, format_date, parse_date, parse_id
 
 STATUS_OPTIONS = {"1": TripStatus.PENDING, "2": TripStatus.TRAVELING, "3": TripStatus.FINISHED}
 
@@ -18,18 +18,38 @@ class ReportMenu:
                 self.show("Paquetes:")
                 for package in packages:
                     self.show(f"  {package.id}. {package.name}")
-            text = self.ask("Número del paquete (Enter = todos): ").strip()
-            package_id = parse_id(text) if text else None
-            text = self.ask("Viajes desde la fecha dd-mm-aaaa (Enter = sin límite): ").strip()
-            date_from = parse_date(text, "La fecha «desde»") if text else None
-            text = self.ask("Viajes hasta la fecha dd-mm-aaaa (Enter = sin límite): ").strip()
-            date_to = parse_date(text, "La fecha «hasta»") if text else None
+            self.show(CANCEL_HINT)
+            known = {package.id for package in packages}
+
+            def check_package(text):
+                number = parse_id(text)
+                if number not in known:
+                    raise ValidationError("Ese paquete no está en la lista.")
+                return number
+
+            def check_from(text):
+                return parse_date(text, "La fecha «desde»")
+
+            def check_to(text):
+                found = parse_date(text, "La fecha «hasta»")
+                if date_from is not None and found < date_from:
+                    raise ValidationError("La fecha «hasta» no puede ser anterior a la fecha «desde».")
+                return found
+
+            def check_status(text):
+                if text.strip() not in STATUS_OPTIONS:
+                    raise ValidationError("Elija 1, 2 o 3 para el estado del viaje, o Enter para todos.")
+                return STATUS_OPTIONS[text.strip()]
+
+            package_id = ask_valid(self.ask, self.show, "Número del paquete (Enter = todos): ", check_package, True)
+            date_from = ask_valid(self.ask, self.show,
+                                  "Viajes desde la fecha dd-mm-aaaa (Enter = sin límite): ", check_from, True)
+            date_to = ask_valid(self.ask, self.show,
+                                "Viajes hasta la fecha dd-mm-aaaa (Enter = sin límite): ", check_to, True)
             self.show("  1. Pendiente   2. Viajando   3. Viaje finalizado")
-            text = self.ask("Estado del viaje (Enter = todos): ").strip()
-            if text and text not in STATUS_OPTIONS:
-                raise ValidationError("Elija 1, 2 o 3 para el estado del viaje, o Enter para todos.")
+            status = ask_valid(self.ask, self.show, "Estado del viaje (Enter = todos): ", check_status, True)
             passengers = self.service.search_passengers(
-                user, package_id, date_from, date_to, STATUS_OPTIONS.get(text))
+                user, package_id, date_from, date_to, status)
         except AppError as error:
             self.show(f"No se pudo completar la operación: {error}")
             return

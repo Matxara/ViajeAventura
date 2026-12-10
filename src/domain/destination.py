@@ -19,6 +19,8 @@ def _clean_text(value, label, max_length, required):
         raise ValidationError(f"{label} es obligatorio.")
     if len(value) > max_length:
         raise ValidationError(f"{label} no puede superar los {max_length} caracteres.")
+    if required and not any(c.isalpha() for c in value):
+        raise ValidationError(f"{label} debe incluir letras.")
     return value
 
 
@@ -35,7 +37,6 @@ def _clean_cost(value):
 
 
 class Destination:
-    """A place the agency sells. It validates its own data and keeps its history when retired."""
 
     def __init__(self, name, country, description, base_cost, id=None, active=True, retired_at=None):
         self.id = id
@@ -61,3 +62,7 @@ class Destination:
 
     def is_available(self):
         return self.active
+
+
+clean_text = _clean_text
+clean_cost = _clean_cost

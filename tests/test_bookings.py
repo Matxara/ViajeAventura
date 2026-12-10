@@ -26,8 +26,8 @@ class BookingBase(DatabaseTestCase):
     def setUp(self):
         super().setUp()
         auth = AuthService(UserRepository())
-        self.ana = auth.register_customer("Ana Pérez", "ana@correo.cl", "clave1234")
-        self.pedro = auth.register_customer("Pedro Soto", "pedro@correo.cl", "clave1234")
+        self.ana = auth.register_customer("Ana Pérez", "ana@correo.cl", "1234")
+        self.pedro = auth.register_customer("Pedro Soto", "pedro@correo.cl", "1234")
         self.packages = PackageRepository()
         self.package_service = PackageService(self.packages, DestinationRepository())
         self.bookings = BookingRepository()
@@ -80,7 +80,6 @@ class BookingServiceTest(BookingBase):
         self.assertEqual([p.document_id for p in saved.passengers], ["11111111-1", "22222222-2"])
 
     def test_mini_challenge_three_seats(self):
-        """Ana 2 passengers -> confirmed (1 left); Pedro 2 -> rejected; then 1 passenger -> confirmed (0 left)."""
         self.assertEqual(self.book(self.ana, "11111111-1", "22222222-2").seats_left, 1)
         with self.assertRaises(BusinessRuleError) as ctx:
             self.book(self.pedro, "33333333-3", "44444444-4")
@@ -205,25 +204,40 @@ class BookingMenuTest(BookingBase):
         self.assertIn("Luis Soto (22222222-2)", detail)
 
     def test_menu_shows_clear_messages_for_invalid_input(self):
-        text = self.run_menu(self.ana, "book", ["abc"])
+        text = self.run_menu(self.ana, "book", ["abc", "9999", "cancelar"])
         self.assertIn("El identificador debe ser un número entero positivo.", text)
-        text = self.run_menu(self.ana, "book", [str(self.departure.id), "x"])
+        self.assertIn("No existe una salida con ese identificador.", text)
+        d = str(self.departure.id)
+        text = self.run_menu(self.ana, "book", [d, "x", "0", "cancelar"])
         self.assertIn("La cantidad de pasajeros debe ser un número entero positivo.", text)
-        text = self.run_menu(self.ana, "book", [str(self.departure.id), "1", "Ana Pérez", "1"])
+        text = self.run_menu(self.ana, "book", [d, "1", "Ana Pérez", "1", "cancelar"])
         self.assertIn("El documento del pasajero no es válido", text)
-        text = self.run_menu(self.ana, "book", [str(self.departure.id), "4"] + ["Ana Pérez", "11111111-1"] * 4)
-        self.assertIn("repetido", text)
+        text = self.run_menu(self.ana, "book", [d, "1", "", "A", "cancelar"])
+        self.assertIn("El nombre del pasajero es obligatorio.", text)
+        self.assertIn("El nombre del pasajero debe tener entre 2 y 100 caracteres.", text)
+        text = self.run_menu(self.ana, "book", [d, "2", "Ana Pérez", "11111111-1", "Luis Soto", "11.111.111-1",
+                                                "cancelar"])
+        self.assertIn("Ese documento ya está en esta reserva.", text)
         self.assertNotIn("Traceback", text)
         self.assertEqual(self.seats_left(), 3)
 
+    def test_menu_asks_again_and_books_after_fixing_each_field(self):
+        d = str(self.departure.id)
+        text = self.run_menu(self.ana, "book", [d, "5", "1", "Ana Pérez", "xx", "11111111-1"])
+        self.assertIn("Solo quedan 3 cupos en esa salida.", text)
+        self.assertIn("Reserva confirmada. Quedan 2 cupos", text)
+        self.assertEqual(self.seats_left(), 2)
+
     def test_not_enough_seats_message(self):
-        text = self.run_menu(self.ana, "book", [str(self.departure.id), "4"]
-                             + [x for n in range(4) for x in (f"Persona {n}", f"1000000{n}-1")])
-        self.assertIn("solo quedan 3 cupos", text)
+        text = self.run_menu(self.ana, "book", [str(self.departure.id), "4", "cancelar"])
+        self.assertIn("Solo quedan 3 cupos", text)
+        self.assertEqual(self.seats_left(), 3)
 
     def test_empty_history_and_wrong_booking_number(self):
         self.assertIn("Todavía no tiene reservas.", self.run_menu(self.ana, "show_my_bookings", []))
         self.assertIn("No existe una reserva tuya", self.run_menu(self.ana, "show_detail", ["5"]))
+        self.assertIn("El identificador debe ser un número entero positivo.",
+                      self.run_menu(self.ana, "show_detail", ["x", "cancelar"]))
 
     def test_admin_sees_all_with_customer_names(self):
         self.svc.book(self.ana, self.departure.id, [("Ana Pérez", "11111111-1")])

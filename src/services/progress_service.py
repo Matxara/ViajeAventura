@@ -17,12 +17,11 @@ class ProgressService:
         if passenger is None:
             raise NotFoundError("No existe un pasajero con ese identificador.")
         recorded_at = self.now().strftime("%Y-%m-%d %H:%M:%S")
-        record = passenger.record_progress(destination_id, status, recorded_at, user)  # validates the order
+        record = passenger.record_progress(destination_id, status, recorded_at, user)
         self.progress.save(passenger, record)
         return passenger
 
     def get_booking_progress(self, user, booking_id, for_registration=False):
-
         if for_registration:
             require_admin(user)
         booking = self.booking_service.get_booking(user, booking_id)

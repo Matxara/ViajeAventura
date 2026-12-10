@@ -1,30 +1,34 @@
 class AppError(Exception):
-    """Base error. Its message is always written in Spanish and safe to show to the user."""
+    pass
 
 
 class ValidationError(AppError):
-    """Input data is not valid."""
+    pass
 
 
 class NotFoundError(AppError):
-    """The requested record does not exist."""
+    pass
 
 
 class DuplicateError(AppError):
-    """A record with the same unique data already exists."""
+    pass
 
 
 class BusinessRuleError(AppError):
-    """The operation breaks a business rule."""
+    pass
 
 
 class PersistenceError(AppError):
-    """The database could not complete the operation."""
+    pass
 
 
 class AuthenticationError(AppError):
-    """Wrong credentials or no active session."""
+    pass
 
 
 class PermissionDeniedError(AppError):
-    """The user is not allowed to do this action."""
+    pass
+
+
+class CancelledError(AppError):
+    pass

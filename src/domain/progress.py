@@ -17,7 +17,6 @@ class TripStatus:
 
 
 class StageProgress:
-    """The last status registered for one passenger on one stage, with its date and responsible."""
 
     def __init__(self, destination_id, status, recorded_at, recorded_by_id, recorded_by_name=None, id=None):
         if status not in StageStatus.ALL:
@@ -31,7 +30,6 @@ class StageProgress:
 
 
 def check_stage_order(statuses):
-    """The route must read: completed stages, then at most one stage in progress, then pending stages."""
     phase = 0
     for status in statuses:
         if status == StageStatus.COMPLETED:
